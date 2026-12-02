@@ -20,7 +20,7 @@ Arch / GNOME 51 checks:
 - Compiled the native Shell 51 style and validated generated resource links.
 - No desktop settings were changed during this build check.
 
-Automated checks (39 tests passed):
+Automated checks (42 tests passed):
 - Backup/restore, partial restore, rollback, settings preservation and source validation.
 - GNOME 48/51 Sass compilation and matching User Themes selection.
 - Both Shell builders select the requested Debian/Arch activities SVG and reference it in CSS.
@@ -28,6 +28,8 @@ Automated checks (39 tests passed):
 - Setup dependency planning and streamed installer dispatch/archive validation.
 - Arch skips legacy GTK2/AUR packages; failed setup exits without a wrapper traceback.
 - Tests use temporary directories and simulated settings/package installation.
+
+Debian 12 / GNOME 43.9: an isolated Wayland session loaded Orchis-Dark, Tela-dark and Breeze at size 24. Both GTK stylesheets parsed through GTK 4.8 without diagnostics; the local weather application opened under the theme.
 
 Limits:
 - Automated loading and parsing do not establish complete visual correctness.

@@ -57,6 +57,19 @@ class AppearanceTests(unittest.TestCase):
             a.normalize_gtk4_named_colors(root)
             self.assertEqual(css.read_text(), result)
 
+    def test_gtk48_uses_named_colors_for_mixes_and_dynamic_palette(self):
+        css = (':root { --sample: #123456; }\n'
+               '@define-color window_bg_color #111;\n'
+               'button { background: color-mix(in srgb, var(--accent-bg-color) var(--dim-opacity), transparent); }\n'
+               'picture { background: linear-gradient(to bottom, var(--background-color-0), var(--background-color-1)); }')
+        result = a.gtk48_colors(css)
+        self.assertIn('@define-color window_bg_color #111;', result)
+        self.assertIn('background: alpha(@accent_bg_color, 0.55)', result)
+        self.assertIn('linear-gradient(to bottom, @window_bg_color, @window_bg_color)', result)
+        self.assertNotIn(':root', result)
+        self.assertNotIn('var(', result)
+        self.assertEqual(a.gtk48_colors(result), result)
+
     def test_resource_dependency_graph_survives_relocation(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

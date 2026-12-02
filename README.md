@@ -59,9 +59,11 @@ curl -fsSL https://raw.githubusercontent.com/XARKUR/gnome-appearance/main/instal
 
 | 环境 | Shell 样式 | 验证情况 |
 | --- | --- | --- |
-| GNOME 43 | Orchis 上游样式 | 保留兼容路径及资源检查 |
+| Debian 12 / GNOME 43 | Orchis 上游样式 | 独立 Wayland 会话验证主题、图标、指针和 User Themes，GTK 4.8 成功解析两个 GTK4 样式表 |
 | Debian 13 / GNOME 48 | Orchis 上游样式 | 已完成安装、图标解码和 GTK 样式解析检查 |
 | Arch / GNOME 51 | 基于 51.1 的本项目移植 | Sass 编译通过，完整会话视觉验收待完成 |
+
+Debian 12 的 GTK 4.8 使用 Orchis 自带的命名颜色，Amberol 的封面背景使用主题窗口色。
 
 随项目提供对应的官方 User Themes 扩展；已有兼容版本时优先复用。未适配的 Shell 版本会拒绝应用 Shell 样式，可用 `--no-shell` 安装其他部分。自动检查不能替代所有应用、缩放和布局的人工验收。
 

@@ -257,7 +257,21 @@ def prepare_tela(directory):
     command(['gtk-update-icon-cache', '--validate', str(directory)])
 
 
-def normalize_gtk4_named_colors(directory):
+def gtk48_colors(css):
+    # Bookworm's GTK 4.8 uses named colours and alpha(). Orchis also
+    # supplies its palette via @define-color after the modern :root block.
+    css = re.sub(r'^:root\s*\{[^{}]*\}\s*', '', css, flags=re.M)
+    css = css.replace('var(--accent-bg-color)', '@accent_bg_color')
+    css = css.replace('var(--accent-fg-color)', '@accent_fg_color')
+    css = css.replace('var(--window-bg-color)', '@window_bg_color')
+    css = css.replace('var(--dim-opacity)', '55%')
+    # Amberol obtains these from album artwork on newer GTK versions.
+    css = re.sub(r'var\(--background-color-[012]\)', '@window_bg_color', css)
+    return re.sub(r'color-mix\(in srgb, (#[0-9a-fA-F]+|@\w+) (\d+)%, transparent\)',
+                  lambda m: f'alpha({m[1]}, {int(m[2]) / 100:g})', css)
+
+
+def normalize_gtk4_named_colors(directory, legacy_gtk=False):
     # Modern GTK supports custom properties in widget declarations, but the
     # legacy @define-color parser does not accept var(). Orchis exports these
     # two named colors from its dynamic accent; use its existing named accent
@@ -266,6 +280,8 @@ def normalize_gtk4_named_colors(directory):
     for file in (directory / 'gtk-4.0').glob('*.css'):
         text = file.read_text()
         fixed = re.sub(pattern, r'\1@accent_color\2', text)
+        if legacy_gtk:
+            fixed = gtk48_colors(fixed)
         if text != fixed:
             file.write_text(fixed)
 
@@ -686,19 +702,24 @@ class Appearance:
             if result.returncode:
                 raise Error('上游生成失败：' + result.stdout[-2000:])
         theme = self.profile['theme']
-        if ('theme' in self.selected and theme['adapter'] == 'orchis' and theme.get('shell')
-                and self.gnome_major() == 51):
-            # Replace the intermediate upstream 48 stylesheet with the actual 51 port.
-            # GTK output stays from the pinned Orchis source. No old Shell assets remain.
-            build_shell51(bounded(source, theme['source']),
-                          output / 'themes' / theme['name'] / 'gnome-shell', theme)
+        major = self.gnome_major() if 'theme' in self.selected and theme['adapter'] == 'orchis' else None
+        if 'theme' in self.selected and theme['adapter'] == 'orchis' and theme.get('shell'):
+            shell = output / 'themes' / theme['name'] / 'gnome-shell'
+            if major == 51:
+                build_shell51(bounded(source, theme['source']), shell, theme)
+            elif major == 43:
+                # St 43 already centers this image and only accepts numeric positions.
+                css = shell / 'gnome-shell.css'
+                if css.is_file():
+                    contents = css.read_text()
+                    css.write_text(contents.replace('  background-position: center center;\n', ''))
         resources = []
         for part in self.selected:
             c = self.profile[part]
             directory = bounded(source, c['source']) if c['adapter'] == 'directory' else output / ('themes' if part == 'theme' else 'icons') / c['name']
             if part == 'theme':
                 if c['adapter'] == 'orchis':
-                    normalize_gtk4_named_colors(directory)
+                    normalize_gtk4_named_colors(directory, legacy_gtk=major == 43)
                 required = ['gtk-3.0/gtk.css'] + (['gnome-shell/gnome-shell.css'] if c.get('shell') else [])
                 if c.get('gtk4'):
                     required += ['gtk-4.0/gtk.css', 'gtk-4.0/gtk-dark.css']
